@@ -7,7 +7,7 @@ import IconColorButton, { IconColorRow } from "@/components/shared/IconColorPick
 import {
   BRAND, ROLES, AGENDA_TYPES, TRAVEL_SUBTYPES, SUBTYPES_BY_TYPE,
   isDayInPast, initialCollapsedDays, parseAgendaDate, formatAgendaDate, suggestNextDate, agendaDayDateLabel,
-  toDateInput, fmt$, buildTripInfo, orderAgendaItems, timeInsertIndex,
+  toDateInput, fmt$, buildTripInfo, orderAgendaItems, timeInsertIndex, isTimeTbd, TIME_TBD,
   orderedActivitySubtypes, expandStateName, tripInfoStartsCollapsed, itemMatchesGroup, groupName, resolveIconColor,
   activePersonaKeys, personaLabel, personaColors, getPersona, defaultPersonaVisibility, generateAccessCode,
   INTERNAL_NOTE_PERSONAS, noteAudience, internalNoteLabel, tourHostNames,
@@ -726,6 +726,17 @@ function ItemForm({ form, setForm, onSave, onCancel, isEdit, saving, tourId, ite
   onMoveTargetChange?: (dayId: string) => void;
 }) {
   const f = (v: Partial<ItemFormState>) => setForm(p => ({ ...p, ...v }));
+  // Time TBD: remember the times that were there so unchecking restores them.
+  const timeTbd = isTimeTbd(form.time);
+  const timesBeforeTbd = useRef<{ time: string; end_time: string }>({ time: "", end_time: "" });
+  function toggleTimeTbd() {
+    if (timeTbd) {
+      f({ time: timesBeforeTbd.current.time, end_time: timesBeforeTbd.current.end_time });
+    } else {
+      timesBeforeTbd.current = { time: form.time, end_time: form.end_time };
+      f({ time: TIME_TBD, end_time: "" });
+    }
+  }
   // Tags pointing at a group that no longer exists in Settings.
   const removedGroupTags = form.group_tags.filter(id => !groups.some(g => g.id === id));
   // For NEW items, recompute the smart defaults when type/travel changes:
@@ -939,10 +950,24 @@ function ItemForm({ form, setForm, onSave, onCancel, isEdit, saving, tourId, ite
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
         <Field label="Start Time" third>
-          <TimePicker value={form.time} onChange={v => f({ time: v })} />
+          {timeTbd
+            ? <div style={{ ...INP, fontWeight: 700, color: "var(--text)", background: "var(--surface-2, var(--surface))", cursor: "default" }}>TBD</div>
+            : <TimePicker value={form.time} onChange={v => f({ time: v })} />}
         </Field>
         <Field label="End Time (Optional)" third>
-          <TimePicker value={form.end_time} onChange={v => f({ end_time: v })} placeholder="Add end time" alignRight />
+          {timeTbd
+            ? <div style={{ ...INP, color: "var(--muted-3)", background: "var(--surface-2, var(--surface))", cursor: "default" }}>No end time</div>
+            : <TimePicker value={form.end_time} onChange={v => f({ end_time: v })} placeholder="Add end time" alignRight />}
+        </Field>
+        {/* Time TBD (December 2026, Seth): the item happens but its time is
+            not set yet. Saves "TBD" as the start time and clears the end time;
+            unchecking puts back whatever times were there before. */}
+        <Field label="Time Not Set" third>
+          <label style={{ ...INP, display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontWeight: 600, color: timeTbd ? "var(--text)" : "var(--muted)" }}>
+            <input type="checkbox" checked={timeTbd} onChange={toggleTimeTbd}
+              style={{ accentColor: BRAND.navy, width: 15, height: 15, cursor: "pointer", margin: 0 }} />
+            TBD
+          </label>
         </Field>
         <Field label="Title">
           <Inp value={form.title} onChange={e => f({ title: e.target.value })} placeholder="Museum, flight, restaurant..." autoFocus={!isEdit} />
@@ -2047,9 +2072,10 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
             .then(({ error: e }) => { if (e) console.error("[agenda_items.sort_order] persist failed", e.message); });
         }
       });
-    } else if (timeChanged) {
+    } else if (timeChanged && !isTimeTbd(editForm.time)) {
       // Time changed: re-slot the item within its day by the new time (manual
-      // drag order for the other items is preserved).
+      // drag order for the other items is preserved). Marking an item TBD skips
+      // this, so it keeps its place instead of dropping to the end of the day.
       const dayItems = orderAgendaItems((days.find(d => d.id === editCtx.dayId)?.agenda_items ?? []));
       const others = dayItems.filter(i => i.id !== editCtx.itemId);
       const idx = timeInsertIndex(others, editForm.time || null);
