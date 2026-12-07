@@ -729,6 +729,15 @@ export function timeToMinutes(time: string | null | undefined): number | null {
   return h * 60 + min;
 }
 
+// "TBD" start time (December 2026, Seth): the host knows an item happens but
+// not when yet. Stored as the literal text "TBD" in agenda_items.time with no
+// end time, so every view that prints the time shows "TBD". It does not parse
+// as a time, so ordering treats it like an untimed item.
+export const TIME_TBD = "TBD";
+export function isTimeTbd(time: string | null | undefined): boolean {
+  return (time ?? "").trim().toUpperCase() === TIME_TBD;
+}
+
 // Display a start/end time pair as a single string: "9:00 AM – 11:30 AM",
 // falling back to just the start when no end time is set.
 export function formatTimeRange(time: string | null | undefined, endTime: string | null | undefined): string {
