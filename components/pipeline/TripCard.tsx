@@ -48,6 +48,11 @@ export default function TripCard({ tour, currentHostId, canEdit, isDuplicating, 
         </div>
         <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8 }}>
           <StatusPill status={tour.status} />
+          {tour.is_personal && (
+            <span title="Personal tour: only you can see it" style={{ fontSize: 11, fontWeight: 700, background: "var(--surface-3)", color: "var(--text-2)", border: "1px dashed var(--border)", borderRadius: 6, padding: "1px 7px" }}>
+              Personal
+            </span>
+          )}
           {liveLabel && (
             <span style={{ fontSize: 11, fontWeight: 700, background: "var(--sky-bg)", color: "var(--sky-text)", borderRadius: 6, padding: "2px 7px" }}>
               {liveLabel}

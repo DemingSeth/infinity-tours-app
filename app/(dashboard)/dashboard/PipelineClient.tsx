@@ -45,6 +45,7 @@ export default function PipelineClient({ initialTours, currentHostId, currentHos
     name: string; school: string; destination: string;
     dates: string; status: string; transport_type: string;
     activePersonas: string[]; personaLabels: Record<string, string>;
+    isPersonal: boolean;
   }) {
     const supabase = createClient();
     // Fill the real Departure / Return dates from the typed Dates text when it
@@ -65,14 +66,19 @@ export default function PipelineClient({ initialTours, currentHostId, currentHos
         access_codes: { coordinator: "", teacher: "", driver: "", student: "", chaperone: "" },
         active_personas: fields.activePersonas,
         persona_labels: fields.personaLabels,
+        // Only sent when checked, so an ordinary new tour never names the column.
+        ...(fields.isPersonal ? { is_personal: true } : {}),
       })
       .select("*, tour_hosts(id, name, initials), tour_members(id, type, waiver)")
       .single();
 
-    if (!error && data) {
-      setShowNewTour(false);
-      router.push(`/tour/${data.id}`);
+    if (error || !data) {
+      // NewTourModal shows its error message when this throws, instead of
+      // sitting on "Creating..." forever.
+      throw new Error(error?.message ?? "The tour was not created.");
     }
+    setShowNewTour(false);
+    router.push(`/tour/${data.id}`);
   }
 
   async function handleDuplicate(tourId: string) {
@@ -146,6 +152,9 @@ export default function PipelineClient({ initialTours, currentHostId, currentHos
         internal_notes_teacher_visible: source.internal_notes_teacher_visible,
         summary_personas: source.summary_personas,
         trip_info_row_order: source.trip_info_row_order,
+        // A copy of a personal tour stays personal (only its owner can see the
+        // original, so the copy belongs to the same person).
+        ...(source.is_personal ? { is_personal: true } : {}),
       })
       .select("*, tour_hosts(id, name, initials), tour_members(id, type, waiver)")
       .single();

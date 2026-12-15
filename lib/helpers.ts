@@ -1074,9 +1074,10 @@ export function initialsFrom(name: string | null | undefined, fallback = "?"): s
 // Departure / Return pickers, so 29 of 69 open tours never showed on the
 // calendar. This reads the free text when the real columns are empty.
 // Handles "March 12-16, 2027", "May 5 - 17, 2027", "Feb 26th-Mar 1st, 2027",
-// "April 4th- April 10th", "April 29-May 2, 2027", "02/17/27-02/22/27" and a
-// single "May 15th, 2026". With no year, the first occurrence on or after
-// (anchor - 60 days) is used, the anchor being when the tour was created.
+// "April 4th- April 10th", "April 29-May 2, 2027", "March 27-April1, 2027",
+// "02/17/27-02/22/27" and a single "May 15th, 2026". With no year, the first
+// occurrence on or after (anchor - 60 days) is used, the anchor being when the
+// tour was created.
 const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 export function parseTourDateText(text: string | null | undefined, anchor: Date = new Date()): { start: Date; end: Date } | null {
@@ -1097,7 +1098,7 @@ export function parseTourDateText(text: string | null | undefined, anchor: Date 
   }
 
   // Month-name forms.
-  const re = /^([a-z]+)\.?\s+(\d{1,2})(?:\s*,?\s*(\d{4}))?(?:\s*[-\u2013]\s*(?:([a-z]+)\.?\s+)?(\d{1,2}))?(?:\s*,?\s*(\d{4}))?$/;
+  const re = /^([a-z]+)\.?\s+(\d{1,2})(?:\s*,?\s*(\d{4}))?(?:\s*[-\u2013]\s*(?:([a-z]+)\.?\s*)?(\d{1,2}))?(?:\s*,?\s*(\d{4}))?$/;
   const m = t.match(re);
   if (!m) return null;
   const m1 = MONTH_KEYS.indexOf(m[1].slice(0, 3));
