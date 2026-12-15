@@ -426,10 +426,6 @@ body {
   .app-user-name {
     display: none;
   }
-  /* Request help shrinks to its icon on phones. */
-  .app-help-label {
-    display: none;
-  }
   .app-nav {
     order: 3;
     width: 100%;
@@ -593,4 +589,26 @@ body {
    Add .zebra to a list's container; its direct children alternate hues. */
 .zebra > :nth-child(even) {
   background-color: var(--row-alt);
+}
+
+/* Help button and panel (December 2026, components/help/HelpWidget.tsx).
+   While pointing, the page shows a crosshair; the Help bar keeps a normal
+   cursor. None of it prints. */
+.help-pointing,
+.help-pointing * {
+  cursor: crosshair !important;
+}
+.help-pointing .help-ui,
+.help-pointing .help-ui * {
+  cursor: default !important;
+}
+.help-pointing .help-ui button {
+  cursor: pointer !important;
+}
+@media print {
+  .help-fab,
+  .help-ui,
+  [data-help-ui] {
+    display: none !important;
+  }
 }

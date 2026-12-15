@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import DashboardShell from "./DashboardShell";
+import DashboardShell, { type HelpHeader } from "./DashboardShell";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -39,5 +39,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // everyone out loudly instead of quietly readmitting deactivated accounts.
   if (!tourHost.is_active) redirect("/auth/signout?reason=deactivated");
 
-  return <DashboardShell user={user} tourHost={tourHost}>{children}</DashboardShell>;
+  // Help and Requests (December 2026): the viewer's help role, how many new
+  // requests are waiting for them, and the approvers' names for the Help
+  // panel. Fails closed to "no Help button" so a missing migration or a
+  // database hiccup never takes the app down with it.
+  const { data: helpHeader } = await supabase.rpc("help_header");
+  const help = parseHelpHeader(helpHeader);
+
+  return <DashboardShell user={user} tourHost={tourHost} help={help}>{children}</DashboardShell>;
+}
+
+function parseHelpHeader(raw: unknown): HelpHeader | null {
+  if (!raw || typeof raw !== "object") return null;
+  const h = raw as { role?: unknown; waiting?: unknown; gatekeepers?: unknown };
+  if (h.role !== "staff" && h.role !== "gatekeeper" && h.role !== "support") return null;
+  return {
+    role: h.role,
+    waiting: typeof h.waiting === "number" ? h.waiting : 0,
+    gatekeepers: Array.isArray(h.gatekeepers) ? h.gatekeepers.filter((n): n is string => typeof n === "string") : [],
+  };
 }

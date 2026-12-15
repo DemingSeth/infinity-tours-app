@@ -41,7 +41,14 @@ const TABS = [
   { id: "settings", label: "Settings",  icon: "settings" },
 ];
 
+// The open tab lives in the address (?tab= one of the ids in TABS) so a link, a
+// refresh or a Help request reopens the same tab (December 2026).
+function isTabId(v: unknown): v is string {
+  return typeof v === "string" && TABS.some(t => t.id === v);
+}
+
 interface Props {
+  initialTab?: string | null;
   tour: any;
   initialMembers: any[];
   initialDays: any[];
@@ -53,12 +60,20 @@ interface Props {
   viewer: EditorViewer;
 }
 
-export default function TourDetailClient({ tour: initialTour, initialMembers, initialDays, initialPostTrip, initialPostTripReview, initialGeneralFeedback, currentUserId, viewerIsAdmin, viewer }: Props) {
+export default function TourDetailClient({ initialTab, tour: initialTour, initialMembers, initialDays, initialPostTrip, initialPostTripReview, initialGeneralFeedback, currentUserId, viewerIsAdmin, viewer }: Props) {
   const router = useRouter();
   const [tour, setTour] = useState(initialTour);
   const [members, setMembers] = useState(initialMembers);
   const [days, setDays] = useState(initialDays);
-  const [tab, setTab] = useState("agenda");
+  const [tab, setTabState] = useState(isTabId(initialTab) ? initialTab : "agenda");
+  // Switching tabs updates the address in place (no navigation, no reload).
+  function setTab(id: string) {
+    setTabState(id);
+    const url = new URL(window.location.href);
+    if (id === "agenda") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", id);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }
   const [saving, setSaving] = useState(false);
   const [cascadePrompt, setCascadePrompt] = useState<{ newStartDate: string; dayCount: number } | null>(null);
   const [editingName, setEditingName] = useState(false);
@@ -180,6 +195,7 @@ export default function TourDetailClient({ tour: initialTour, initialMembers, in
               />
             ) : (
               <h2
+                data-help-title
                 onClick={isOwner ? () => { setNameVal(tour.name); setEditingName(true); } : undefined}
                 title={isOwner ? "Click to edit tour name" : undefined}
                 style={{ fontFamily: "'Fjalla One', Georgia, sans-serif", fontSize: 22, fontWeight: 400, color: "var(--ink)", margin: 0, cursor: isOwner ? "text" : "default" }}
@@ -230,7 +246,9 @@ export default function TourDetailClient({ tour: initialTour, initialMembers, in
         ))}
       </div>
 
-      {/* Tab content */}
+      {/* Tab content. The wrapper names the tab for the Help panel's "Which
+          part" list. */}
+      <div data-help-section={`${TABS.find(t => t.id === tab)?.label ?? "Roster"} tab`}>
       {tab === "overview" && (
         <OverviewTab
           tour={tour}
@@ -292,6 +310,7 @@ export default function TourDetailClient({ tour: initialTour, initialMembers, in
           saving={saving}
         />
       )}
+      </div>
 
       {cascadePrompt && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>

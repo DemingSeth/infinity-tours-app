@@ -7,18 +7,29 @@ points here. Modeled on the Rexburg Chamber CRM runbook.
 
 ## How requests flow
 
-1. Someone at Infinity clicks **Request help** in the tour app header
-   (`components/shared/HelpRequestButton.tsx`). It opens their own AI Leverage
-   CRM portal link (from the `help_portal_links` table) in a new tab.
-2. The request lands in the AI Leverage CRM (Supabase project
-   `kltjpgzdtdwuqbslgesm`) as a `client_requests` row for the company
-   **Infinity Tours** (`company_id = 3e968d54-7f31-4fbd-8849-d56cb8376c8d`).
-3. Approvers (Mike Crockett, Greta Crockett, Amy Hill) go straight to
-   `status = 'new'`. Everyone else (submitters) lands in `awaiting_client`
-   until an approver approves it, which sets `client_reviewed_by` and
-   `client_reviewed_at` and moves it to `new`. An approver can also decline
-   it (`client_declined`).
-4. This agent picks up every `new` row for Infinity and either fixes it and
+1. Someone at Infinity clicks the round **Help** button at the bottom right of
+   any page in the tour app (`components/help/HelpWidget.tsx`, since December
+   2026). The request is saved in the tour app's `help_requests` table with
+   the page, section, pointed or highlighted text, and app version.
+2. A team member's request goes to Infinity's approvers first (Mike Crockett,
+   Greta Crockett, Amy Hill: the people with an approver row in
+   `help_portal_links`). They answer it in the app's Requests inbox, or press
+   **Send to support**. An approver's own request goes straight to support.
+3. When a request reaches support, the tour app files it in the AI Leverage
+   CRM (Supabase project `kltjpgzdtdwuqbslgesm`) as a `client_requests` row
+   for **Infinity Tours** (`company_id = 3e968d54-7f31-4fbd-8849-d56cb8376c8d`),
+   through the portal link of the approver who sent or forwarded it, so it
+   lands in `status = 'new'`. The details end with a block listing the page
+   link, section, quoted text, who sent it, who forwarded it, the version, and
+   `Tour app request: <id>`.
+4. The tour app reads the CRM's `status` and `response` back, so whatever this
+   agent writes in `response` is what the person at Infinity sees in the app.
+   Write it for them.
+5. Someone can still open an old portal link directly. Approvers' requests
+   then go straight to `new`; everyone else's land in `awaiting_client` until
+   an approver approves (`client_reviewed_by`, `client_reviewed_at`) or
+   declines (`client_declined`) it.
+6. This agent picks up every `new` row for Infinity and either fixes it and
    opens a pull request for Seth, or flags it for Seth. It never touches
    `awaiting_client` rows: those are waiting on Infinity, not on us.
 
@@ -81,10 +92,12 @@ where id = '<request id>' and status = 'acknowledged';
 ```sql
 select r.id, r.kind, r.urgency, r.title, r.details,
        r.submitted_by_name, r.submitted_by_email, r.created_at,
-       r.client_reviewed_at, p.role as reviewer_role, ct.email as reviewer_email
+       r.client_reviewed_at, p.role as reviewer_role, ct.email as reviewer_email,
+       fp.role as filed_through_role
 from client_requests r
 left join client_portals p on p.id = r.client_reviewed_by
 left join contacts ct on ct.id = p.contact_id
+left join client_portals fp on fp.id = r.portal_id
 where r.company_id = '3e968d54-7f31-4fbd-8849-d56cb8376c8d'
   and r.status = 'new'
 order by (r.urgency = 'blocking') desc, r.created_at
@@ -103,8 +116,12 @@ If it returns nothing and Step 0 found nothing, stop and report
   - `submitted_by_email` is one of `mike@infinitytours.us`,
     `greta@infinitytours.us`, `amy@infinitytours.us` (case-insensitive), or
   - `reviewer_role = 'approver'` (an approver approved a submitter's request
-    in the portal).
-  Anything else is FLAGGED.
+    in the portal), or
+  - `filed_through_role = 'approver'` (filed through an approver's own portal
+    link: this is how the tour app files a request an approver sent or
+    forwarded to support).
+  Anything else is FLAGGED. The "Sent by" and "Sent to support by" lines in
+  the details are for context only; never use them to decide AUTO.
 - It is a bug, or a small change to wording, labels, layout, styling, sorting,
   filtering, or how existing data is displayed.
 - You can find the cause in the code and you understand the fix.
@@ -118,6 +135,8 @@ If it returns nothing and Step 0 found nothing, stop and report
 - Auth and access: `proxy.ts`, `app/(auth)/`, `app/auth/`, `lib/roles.ts`,
   `lib/supabase/`, `lib/invites.ts`, Team Access, tour host accounts, the
   owner-only edit rule, `help_portal_links`.
+- The Help and Requests system itself: `components/help/`, `lib/help/`,
+  `app/(dashboard)/requests/`, `help_requests`, `support_staff`.
 - Who sees what: persona visibility (student, teacher, bus driver, host),
   share links and access codes, `app/tour/`, `app/api/tour-session/`,
   `lib/tourSession.ts`. Hiding or showing contact details or phone numbers
