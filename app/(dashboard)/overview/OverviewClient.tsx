@@ -106,7 +106,10 @@ export default function OverviewClient({ tours, currentHostId, currentHostEmail,
 
       {admin && <BannerLibraryCard currentHostId={currentHostId} />}
 
-      <StatsRow tours={visibleTours} showRevenue={admin} />
+      {/* Personal tours (a family trip) are not Infinity business, so they stay
+          out of the status counts and revenue. They still show on the owner's
+          calendar and confirmation list below. */}
+      <StatsRow tours={visibleTours.filter(t => !t.is_personal)} showRevenue={admin} />
       {/* Confirmation Progress sits above the calendar (September 2026 request):
           it is the list the team works from day to day. */}
       <ConfirmationProgress tours={visibleTours} onOpenTour={openTour} allowAllScope={admin} />

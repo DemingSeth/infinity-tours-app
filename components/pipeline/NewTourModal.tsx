@@ -9,6 +9,7 @@ interface Props {
     name: string; school: string; destination: string;
     dates: string; status: string; transport_type: string;
     activePersonas: string[]; personaLabels: Record<string, string>;
+    isPersonal: boolean;
   }) => Promise<void>;
 }
 
@@ -30,6 +31,9 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
     status: "bid", transport_type: "flight",
     activePersonas: [...DEFAULT_ACTIVE_PERSONAS] as string[],
     personaLabels: {} as Record<string, string>,
+    // Personal tour (December 2026, Linda): a family trip or anything that is
+    // not an Infinity tour. Only the person who makes it can see it.
+    isPersonal: false,
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -48,7 +52,7 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) { setError("Tour name is required."); return; }
-    if (!form.school.trim()) { setError("School name is required."); return; }
+    if (!form.school.trim() && !form.isPersonal) { setError("School name is required."); return; }
     setSaving(true);
     setError("");
     // Drop blank label overrides.
@@ -78,9 +82,20 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>School *</label>
-            <input style={inp} value={form.school} onChange={e => f({ school: e.target.value })} placeholder="Westridge High School" />
+            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>{form.isPersonal ? "Group" : "School *"}</label>
+            <input style={inp} value={form.school} onChange={e => f({ school: e.target.value })} placeholder={form.isPersonal ? "Deming family" : "Westridge High School"} />
           </div>
+
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", background: form.isPersonal ? "var(--sky-bg-soft)" : "var(--surface-2)", border: `1.5px solid ${form.isPersonal ? "var(--sky-border)" : "var(--border)"}`, borderRadius: 8, padding: "10px 12px" }}>
+            <input type="checkbox" checked={form.isPersonal} onChange={e => f({ isPersonal: e.target.checked })}
+              style={{ accentColor: BRAND.navy, width: 15, height: 15, marginTop: 1, cursor: "pointer", flexShrink: 0 }} />
+            <span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>Personal tour</span>
+              <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.5 }}>
+                For a family reunion or any trip that is not an Infinity tour. Only you can see it. It stays out of everyone else&apos;s tours and the company totals. Share links still work for the people you send them to.
+              </span>
+            </span>
+          </label>
 
           <div style={{ display: "flex", gap: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Trash2, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { BRAND, calcRoster, calcRooms } from "@/lib/helpers";
+import { BRAND, calcRoster, calcRooms, parseTourDateText } from "@/lib/helpers";
 import SaveStatusBar from "@/components/shared/SaveStatusBar";
 import type { TourMemberRow, TourNoteRow, NotePriority, PersonRef } from "@/lib/types";
 
@@ -501,6 +501,17 @@ function NotesLog({ tourId, isOwner }: { tourId: string; isOwner: boolean }) {
   );
 }
 
+// Start / End Date for a Trip Details save. Typed dates win. With both blank,
+// they come from the Dates text when it can be read ("March 12-16, 2027"),
+// else stay null. Date columns refuse "", so blank is always null.
+function datesFromText(form: { dates?: string | null; start_date?: string | null; end_date?: string | null }): { start_date: string | null; end_date: string | null } {
+  if (form.start_date || form.end_date) return { start_date: form.start_date || null, end_date: form.end_date || null };
+  const r = parseTourDateText(form.dates);
+  if (!r) return { start_date: null, end_date: null };
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return { start_date: iso(r.start), end_date: iso(r.end) };
+}
+
 // Sets the phone on the first tours.consultants entry without disturbing the
 // rest of the list (Trip Information owns the full multi-consultant editor).
 // Returns the untouched list when there is nothing to write.
@@ -567,8 +578,10 @@ export default function OverviewTab({ tour, members, isOwner, onChange, saving =
       // Date columns refuse an empty string. The form loads a missing date as
       // "" for the input, so a blank date must go back as null, or every tour
       // without both dates could never save Trip Details (October 2026).
-      start_date: form.start_date || null,
-      end_date: form.end_date || null,
+      // With no Start / End Date typed, read them from the Dates text, the same
+      // way a new tour does (December 2026). The nightly Tour Complete switch
+      // goes by these dates, so a tour without them would never complete.
+      ...datesFromText(form),
       bus_company: (form.bus_company || "").trim() || null,
       bus_driver_contact: driverName || driverPhone ? { name: driverName || null, phone: driverPhone || null } : null,
       // Only touch tours.consultants when the phone was changed here, so this

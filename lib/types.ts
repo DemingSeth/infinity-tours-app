@@ -203,6 +203,9 @@ export interface TourRow {
   start_date: string | null;
   end_date: string | null;
   date_flexible: boolean;
+  /** Personal tour (December 2026, Linda): only the owner can see or edit it.
+   *  Optional so the app runs before the column exists. */
+  is_personal?: boolean | null;
   status: TourStatus;
   transport_type: TransportType;
   bus_capacity: number;
