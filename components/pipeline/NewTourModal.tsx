@@ -86,17 +86,6 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
             <input style={inp} value={form.school} onChange={e => f({ school: e.target.value })} placeholder={form.isPersonal ? "Deming family" : "Westridge High School"} />
           </div>
 
-          <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer", background: form.isPersonal ? "var(--sky-bg-soft)" : "var(--surface-2)", border: `1.5px solid ${form.isPersonal ? "var(--sky-border)" : "var(--border)"}`, borderRadius: 8, padding: "10px 12px" }}>
-            <input type="checkbox" checked={form.isPersonal} onChange={e => f({ isPersonal: e.target.checked })}
-              style={{ accentColor: BRAND.navy, width: 15, height: 15, marginTop: 1, cursor: "pointer", flexShrink: 0 }} />
-            <span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>Personal tour</span>
-              <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.5 }}>
-                For a family reunion or any trip that is not an Infinity tour. Only you can see it. It stays out of everyone else&apos;s tours and the company totals. Share links still work for the people you send them to.
-              </span>
-            </span>
-          </label>
-
           <div style={{ display: "flex", gap: 12 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
               <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>Destination</label>
@@ -144,6 +133,14 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
               })}
             </div>
           </div>
+
+          {/* Personal tour: small and last, so it does not compete with the
+              tour fields (Linda, Dec 16). */}
+          <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, color: "var(--muted)" }}>
+            <input type="checkbox" checked={form.isPersonal} onChange={e => f({ isPersonal: e.target.checked })}
+              style={{ accentColor: BRAND.navy, width: 14, height: 14, margin: 0, cursor: "pointer", flexShrink: 0 }} />
+            Personal tour (won&apos;t show as an Infinity tour)
+          </label>
 
           {error && (
             <div style={{ background: "var(--red-bg)", color: "var(--red-text)", borderRadius: 8, padding: "9px 14px", fontSize: 13 }}>{error}</div>
