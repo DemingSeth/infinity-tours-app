@@ -400,28 +400,6 @@ export default function SettingsTab({ tour, isOwner, viewerIsAdmin, currentUserI
         </div>
       )}
 
-      {/* Personal tour (December 2026, Linda): only the owner sees this switch,
-          and the database refuses the change from anyone else. */}
-      {tour.tour_host_id === currentUserId && (
-        <div style={{ background: "var(--surface)", border: "1.5px solid var(--border-soft)", borderRadius: 14, padding: 20 }}>
-          <div style={{ fontFamily: "'Fjalla One',Georgia,sans-serif", letterSpacing: "0.03em", fontSize: 15, fontWeight: 400, color: "var(--ink)", marginBottom: 12 }}>Personal Tour</div>
-          <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={tour.is_personal === true}
-              onChange={() => onTourChange({ is_personal: !(tour.is_personal === true) })}
-              style={{ accentColor: BRAND.navy, width: 16, height: 16, marginTop: 1, cursor: "pointer", flexShrink: 0 }}
-            />
-            <span>
-              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>This is a personal tour, not an Infinity tour</span>
-              <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginTop: 2, lineHeight: 1.6 }}>
-                Only you can see or edit it, including in All Tours, the Overview and the calendar. Admins and anyone listed on it do not see it, and it stays out of the company totals. Share links and access codes still work for the people you send them to.
-              </span>
-            </span>
-          </label>
-        </div>
-      )}
-
       {/* Tour Owner: admin only transfer to another consultant. A personal tour
           cannot be transferred. */}
       {viewerIsAdmin && !tour.is_personal && <OwnershipTransfer tour={tour} />}
@@ -614,6 +592,21 @@ export default function SettingsTab({ tour, isOwner, viewerIsAdmin, currentUserI
           These per-field rules are the same on every tour for now. Changing them per tour is a planned update.
         </div>
       </div>
+
+      {/* Personal tour (December 2026, Linda): only the owner sees this switch,
+          and the database refuses the change from anyone else. Small and last
+          on purpose (Linda, Dec 16). */}
+      {tour.tour_host_id === currentUserId && (
+        <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", fontSize: 12, color: "var(--muted)", padding: "0 4px" }}>
+          <input
+            type="checkbox"
+            checked={tour.is_personal === true}
+            onChange={() => onTourChange({ is_personal: !(tour.is_personal === true) })}
+            style={{ accentColor: BRAND.navy, width: 14, height: 14, margin: 0, cursor: "pointer", flexShrink: 0 }}
+          />
+          Personal tour (won&apos;t show as an Infinity tour)
+        </label>
+      )}
     </div>
   );
 }
