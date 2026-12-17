@@ -27,6 +27,8 @@ import AddressText from "@/components/shared/AddressText";
 import ItinerarySummary from "@/components/tour/ItinerarySummary";
 import { autoInSummary } from "@/lib/itinerarySummary";
 import LinkableNoteField from "@/components/shared/LinkableNoteField";
+import { DatePicker } from "@/components/shared/DatePicker";
+import { formatShortDate, fromISODate, toISODate } from "@/lib/dateInput";
 import ItemConfirmationControl, { ConfirmationFileChips, type ConfirmationPatch } from "@/components/tour/itemConfirmation";
 import ItineraryHeaderTile from "@/components/tour/ItineraryHeaderTile";
 import CopyDayModal, { type BuildCopyRow, type CopiedIntoThisTour } from "@/components/tour/CopyDayModal";
@@ -1677,9 +1679,11 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
 
   const suggestedDate = suggestNextDate(days);
   const suggestedDateStr = suggestedDate ? formatAgendaDate(suggestedDate) : "";
+  // The Add Day date is picked (December 2026), so it is held as an ISO date.
+  const suggestedDateIso = suggestedDate ? toISODate(suggestedDate) : "";
 
   const openAddDay = () => {
-    setNewDayDate(suggestedDateStr);
+    setNewDayDate(suggestedDateIso);
     setMultiCount(1);
     setAddMultiple(false);
     setShowAddDay(true);
@@ -1833,8 +1837,8 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
   // ── day mutations ─────────────────────────────────────────────────────────────
   async function addDay() {
     if (!newDayDate) return;
-    const startDate = parseAgendaDate(newDayDate);
-    if (!startDate) { alert("Please enter a valid date like Apr 14 or Apr 14, 2026"); return; }
+    const startDate = fromISODate(newDayDate);
+    if (!startDate) { alert("Please pick a date, or type one like Apr 14, 2027"); return; }
     const count = addMultiple ? Math.max(1, multiCount) : 1;
     const supabase = createClient();
     const inserts = Array.from({ length: count }, (_, i) => {
@@ -2581,16 +2585,16 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
                   <span style={{ fontFamily: "'Fjalla One',Georgia,sans-serif", letterSpacing: "0.03em", color: "#fff", fontWeight: 400, fontSize: 15 }}>Day {idx + 1}</span>
                   {editingDayId === day.id ? (
                     <div style={{ display: "flex", alignItems: "center", gap: 5 }} onClick={e => e.stopPropagation()}>
-                      <input
-                        type="date"
+                      <DatePicker
+                        tone="dark"
                         value={editingDayDateVal}
-                        onChange={e => setEditingDayDateVal(e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === "Enter") updateDayDate(day.id, editingDayDateVal);
-                          if (e.key === "Escape") setEditingDayId(null);
-                        }}
+                        onChange={setEditingDayDateVal}
+                        onEnter={v => updateDayDate(day.id, v)}
+                        onEscape={() => setEditingDayId(null)}
+                        refDate={editingDayDateVal || tour.start_date}
+                        allowClear={false}
+                        ariaLabel="Day date"
                         autoFocus
-                        style={{ fontSize: 12, padding: "2px 6px", borderRadius: 5, border: "1.5px solid rgba(255,255,255,.4)", background: "rgba(255,255,255,.15)", color: "#fff", fontFamily: "inherit", outline: "none", colorScheme: "dark" }}
                       />
                       <button
                         onClick={() => updateDayDate(day.id, editingDayDateVal)}
@@ -2801,14 +2805,14 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
         <Modal title="Add Itinerary Day(s)" onClose={() => setShowAddDay(false)}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <Field label="Start Date">
-              <Inp value={newDayDate} onChange={e => setNewDayDate(e.target.value)} placeholder="Apr 14" autoFocus />
-              {suggestedDateStr && newDayDate !== suggestedDateStr && (
-                <button onClick={() => setNewDayDate(suggestedDateStr)}
+              <DatePicker value={newDayDate} onChange={setNewDayDate} placeholder="Apr 14, 2027" refDate={tour.start_date} ariaLabel="Start date" autoFocus />
+              {suggestedDateIso && newDayDate !== suggestedDateIso && (
+                <button onClick={() => setNewDayDate(suggestedDateIso)}
                   style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 11, color: BRAND.blue, textAlign: "left", marginTop: 3 }}>
                   Suggested: {suggestedDateStr} - tap to use
                 </button>
               )}
-              {suggestedDateStr && newDayDate === suggestedDateStr && (
+              {suggestedDateIso && newDayDate === suggestedDateIso && (
                 <div style={{ fontSize: 11, color: BRAND.blue, marginTop: 3 }}>Suggested based on existing days</div>
               )}
             </Field>
@@ -2823,10 +2827,10 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
                   <span style={{ fontSize: 18, fontWeight: 700, color: "var(--ink)", minWidth: 32, textAlign: "center" }}>{multiCount}</span>
                   <button onClick={() => setMultiCount(c => c + 1)} style={{ width: 32, height: 32, borderRadius: 8, border: "1.5px solid var(--border)", background: "var(--surface)", cursor: "pointer", fontSize: 16, fontWeight: 700, color: "var(--ink)", fontFamily: "inherit" }}>+</button>
                   <span style={{ fontSize: 12, color: "var(--muted)" }}>
-                    {multiCount > 1 && newDayDate && parseAgendaDate(newDayDate) ? (() => {
-                      const end = new Date(parseAgendaDate(newDayDate)!);
+                    {multiCount > 1 && fromISODate(newDayDate) ? (() => {
+                      const end = new Date(fromISODate(newDayDate)!);
                       end.setDate(end.getDate() + multiCount - 1);
-                      return `${newDayDate} through ${formatAgendaDate(end)}`;
+                      return `${formatShortDate(newDayDate)} through ${formatAgendaDate(end)}`;
                     })() : ""}
                   </span>
                 </div>
