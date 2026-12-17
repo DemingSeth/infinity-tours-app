@@ -43,20 +43,25 @@ export default function PipelineClient({ initialTours, currentHostId, currentHos
 
   async function handleNewTour(fields: {
     name: string; school: string; destination: string;
-    dates: string; status: string; transport_type: string;
+    dates: string; startDate: string; endDate: string;
+    status: string; transport_type: string;
     activePersonas: string[]; personaLabels: Record<string, string>;
     isPersonal: boolean;
   }) {
     const supabase = createClient();
-    // Fill the real Departure / Return dates from the typed Dates text when it
-    // can be read, so a new tour lands on the calendar right away.
-    const parsed = parseTourDateText(fields.dates);
+    // The New Tour form picks the first and last day (December 2026), so the
+    // real Departure / Return dates are set and the tour lands on the calendar
+    // right away. Reading the Dates text stays as a fallback.
+    const fromText = fields.startDate ? null : parseTourDateText(fields.dates);
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const parsed = fields.startDate
+      ? { start: fields.startDate, end: fields.endDate || fields.startDate }
+      : fromText ? { start: iso(fromText.start), end: iso(fromText.end) } : null;
     const { data, error } = await supabase
       .from("tours")
       .insert({
         tour_host_id: currentHostId,
-        ...(parsed ? { start_date: iso(parsed.start), end_date: iso(parsed.end) } : {}),
+        ...(parsed ? { start_date: parsed.start, end_date: parsed.end } : {}),
         name: fields.name,
         school: fields.school,
         destination: fields.destination,

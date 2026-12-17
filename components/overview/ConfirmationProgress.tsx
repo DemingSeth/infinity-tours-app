@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ChevronRight, ClipboardCheck, Filter, X } from "lucide-react";
 import { MONTH_NAMES, STATUSES, parseISODate, tourDateLabel, hostNameOf, tourDateRange, isItemConfirmed } from "@/lib/helpers";
 import StatusPill from "@/components/shared/StatusPill";
+import { DateRangePicker } from "@/components/shared/DatePicker";
 import type { OverviewTour } from "@/lib/types";
 
 // Confirmation completeness per tour (August 2026 request): every itinerary
@@ -227,14 +228,10 @@ export default function ConfirmationProgress({ tours, onOpenTour, allowAllScope 
               <option value="">Any status</option>
               {STATUSES.map(st => <option key={st.id} value={st.id}>{st.label}</option>)}
             </select>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--muted)" }}>
-              From
-              <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} style={filterInput} />
-            </label>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--muted)" }}>
-              To
-              <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} style={filterInput} />
-            </label>
+            <div style={{ width: 280, maxWidth: "100%" }}>
+              <DateRangePicker compact start={fromDate} end={toDate} startLabel="From" endLabel="To" ariaLabel="Departing between"
+                onChange={r => { setFromDate(r.start); setToDate(r.end); }} />
+            </div>
             {filtersActive && (
               <button type="button" onClick={() => { setHostFilter(""); setConsultantFilter(""); setStatusFilter(""); setFromDate(""); setToDate(""); }}
                 style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--surface-3)", border: "none", borderRadius: 6, padding: "5px 10px", fontSize: 11, fontWeight: 600, color: "var(--muted)", cursor: "pointer", fontFamily: "inherit" }}>

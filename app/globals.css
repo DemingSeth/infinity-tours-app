@@ -262,6 +262,18 @@ body {
   box-shadow: var(--control-shadow-focus);
 }
 
+/* Date fields (December 2026, Linda): same focus ring as the time field, and
+   a hover tint on calendar days. */
+.date-picker-box:focus-within {
+  box-shadow: var(--control-shadow-focus);
+}
+.date-cal-day:hover:not([aria-pressed="true"]) {
+  background: var(--surface-3) !important;
+}
+.date-cal-nav:hover {
+  background: var(--surface-3) !important;
+}
+
 /* ── Phone form fields (November 2026, Linda) ───────────────────────────────
    iPhones zoom the whole page in when a field with text under 16px is tapped,
    which pushed the rest of the item form off screen. On touch screens every
@@ -304,6 +316,32 @@ body {
   .time-wheel-done {
     font-size: 15px !important;
     padding: 9px 30px !important;
+  }
+  /* Date fields: finger-sized buttons and calendar days. */
+  .date-picker-input {
+    padding: 9px 2px 9px 10px !important;
+  }
+  .date-picker-btn {
+    padding: 7px !important;
+  }
+  .date-picker-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .date-cal-month {
+    width: 280px !important;
+  }
+  .date-cal-day {
+    width: 38px !important;
+    height: 38px !important;
+    font-size: 16px !important;
+  }
+  .date-cal-nav {
+    padding: 8px !important;
+  }
+  .date-cal-foot {
+    font-size: 15px !important;
+    padding: 8px 18px !important;
   }
 }
 

@@ -14,6 +14,7 @@ import { BRAND, orderAgendaDays, orderAgendaItems, timeInsertIndex, parseAgendaD
 import { canEditTour, type EditorViewer } from "@/lib/roles";
 import { storagePathFromUrl } from "@/components/tour/itemConfirmation";
 import { Modal, Btn } from "@/components/tour/ui";
+import { DatePicker } from "@/components/shared/DatePicker";
 import type { AgendaDayRow, AgendaDayWithItems, AgendaItemWithFeedback, TourGroup } from "@/lib/types";
 
 const STORAGE_BUCKET = "agenda-images";
@@ -276,7 +277,7 @@ export default function CopyDayModal({ sourceTourId, sourceDay, sourceDayNumber,
             </label>
             {mode === "new" && (
               <div style={{ paddingLeft: 24 }}>
-                <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} style={{ ...inputStyle, width: "auto" }} />
+                <DatePicker value={newDate} onChange={setNewDate} allowClear={false} ariaLabel="New day date" style={{ maxWidth: 220 }} />
                 <div style={{ fontSize: 11, color: "var(--muted-2)", marginTop: 4 }}>
                   {title ? `Keeps the day title "${title}". ` : ""}You can change the date later.
                 </div>

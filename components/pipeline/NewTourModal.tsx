@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { BRAND, STATUSES, PERSONAS, DEFAULT_ACTIVE_PERSONAS } from "@/lib/helpers";
+import { DateRangePicker } from "@/components/shared/DatePicker";
+import { formatTourDates } from "@/lib/dateInput";
 
 interface Props {
   onClose: () => void;
   onCreate: (fields: {
     name: string; school: string; destination: string;
-    dates: string; status: string; transport_type: string;
+    dates: string; startDate: string; endDate: string;
+    status: string; transport_type: string;
     activePersonas: string[]; personaLabels: Record<string, string>;
     isPersonal: boolean;
   }) => Promise<void>;
@@ -27,7 +30,9 @@ const TRANSPORT = [
 
 export default function NewTourModal({ onClose, onCreate }: Props) {
   const [form, setForm] = useState({
-    name: "", school: "", destination: "", dates: "",
+    // Dates are picked as a range (December 2026, Linda): the first and last
+    // day, like an airline ticket. The Dates label is written from them.
+    name: "", school: "", destination: "", startDate: "", endDate: "",
     status: "bid", transport_type: "flight",
     activePersonas: [...DEFAULT_ACTIVE_PERSONAS] as string[],
     personaLabels: {} as Record<string, string>,
@@ -60,7 +65,8 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
       Object.entries(form.personaLabels).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v),
     );
     try {
-      await onCreate({ ...form, personaLabels });
+      const endDate = form.endDate || form.startDate;
+      await onCreate({ ...form, endDate, dates: formatTourDates(form.startDate, endDate), personaLabels });
     } catch {
       setError("Something went wrong. Please try again.");
       setSaving(false);
@@ -86,15 +92,14 @@ export default function NewTourModal({ onClose, onCreate }: Props) {
             <input style={inp} value={form.school} onChange={e => f({ school: e.target.value })} placeholder={form.isPersonal ? "Deming family" : "Westridge High School"} />
           </div>
 
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>Destination</label>
-              <input style={inp} value={form.destination} onChange={e => f({ destination: e.target.value })} placeholder="New York, NY" />
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>Dates</label>
-              <input style={inp} value={form.dates} onChange={e => f({ dates: e.target.value })} placeholder="Apr 14–18, 2026" />
-            </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>Destination</label>
+            <input style={inp} value={form.destination} onChange={e => f({ destination: e.target.value })} placeholder="New York, NY" />
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--muted-2)", textTransform: "uppercase", letterSpacing: 0.8 }}>Dates</label>
+            <DateRangePicker start={form.startDate} end={form.endDate} onChange={r => f({ startDate: r.start, endDate: r.end })} />
           </div>
 
           <div style={{ display: "flex", gap: 12 }}>

@@ -5,6 +5,8 @@ import { ChevronDown, ChevronRight, Plus, Trash2, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BRAND, calcRoster, calcRooms, parseTourDateText } from "@/lib/helpers";
 import SaveStatusBar from "@/components/shared/SaveStatusBar";
+import { DateRangePicker } from "@/components/shared/DatePicker";
+import { formatShortDate, formatTourDates } from "@/lib/dateInput";
 import type { TourMemberRow, TourNoteRow, NotePriority, PersonRef } from "@/lib/types";
 
 // ─── Shared micro-components ──────────────────────────────────────────────────
@@ -505,7 +507,7 @@ function NotesLog({ tourId, isOwner }: { tourId: string; isOwner: boolean }) {
 // they come from the Dates text when it can be read ("March 12-16, 2027"),
 // else stay null. Date columns refuse "", so blank is always null.
 function datesFromText(form: { dates?: string | null; start_date?: string | null; end_date?: string | null }): { start_date: string | null; end_date: string | null } {
-  if (form.start_date || form.end_date) return { start_date: form.start_date || null, end_date: form.end_date || null };
+  if (form.start_date || form.end_date) return { start_date: form.start_date || form.end_date || null, end_date: form.end_date || form.start_date || null };
   const r = parseTourDateText(form.dates);
   if (!r) return { start_date: null, end_date: null };
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -546,8 +548,10 @@ export default function OverviewTab({ tour, members, isOwner, onChange, saving =
       destination: tour.destination ?? "",
       alt_destination: tour.alt_destination ?? "",
       dates: tour.dates ?? "",
-      start_date: tour.start_date ?? "",
-      end_date: tour.end_date ?? "",
+      // The range picker shows the saved dates, or the ones read from the
+      // Dates text for an older tour that only has the text.
+      start_date: tour.start_date ?? datesFromText({ dates: tour.dates }).start_date ?? "",
+      end_date: tour.end_date ?? (tour.start_date ? "" : datesFromText({ dates: tour.dates }).end_date ?? ""),
       date_flexible: tour.date_flexible ?? false,
       bus_company: tour.bus_company ?? "",
       bus_driver_contact: { name: tour.bus_driver_contact?.name ?? "", phone: tour.bus_driver_contact?.phone ?? "" },
@@ -658,8 +662,8 @@ export default function OverviewTab({ tour, members, isOwner, onChange, saving =
               ["Destination",      tour.destination],
               ["Alt Destination",  tour.alt_destination || "—"],
               ["Dates",            tour.dates],
-              ["Start Date",       tour.start_date || "—"],
-              ["End Date",         tour.end_date || "—"],
+              ["Start Date",       formatShortDate(tour.start_date) || "—"],
+              ["End Date",         formatShortDate(tour.end_date) || "—"],
               ["Date Flexible",    tour.date_flexible ? "Yes" : "No"],
               ["Tour Consultant",  tour.planning_tour_host || "—"],
               ["Tour Consultant Phone", tour.consultants?.[0]?.phone || "—"],
@@ -705,14 +709,18 @@ export default function OverviewTab({ tour, members, isOwner, onChange, saving =
             <Field label="Alt. Destination" half>
               <input style={inp} value={form.alt_destination} onChange={e => f({ alt_destination: e.target.value })} />
             </Field>
-            <Field label="Dates" half>
-              <input style={inp} value={form.dates} onChange={e => f({ dates: e.target.value })} />
-            </Field>
-            <Field label="Start Date" half>
-              <input style={inp} type="date" value={form.start_date || ""} onChange={e => f({ start_date: e.target.value || null })} />
-            </Field>
-            <Field label="End Date" half>
-              <input style={inp} type="date" value={form.end_date || ""} onChange={e => f({ end_date: e.target.value || null })} />
+            {/* One range for the first and last day (December 2026, Linda).
+                Changing it rewrites the Dates label; an older hand-typed label
+                stays until the dates are changed. */}
+            <Field label="Dates">
+              <DateRangePicker
+                start={form.start_date || ""}
+                end={form.end_date || ""}
+                onChange={r => f({ start_date: r.start, end_date: r.end, dates: formatTourDates(r.start, r.end || r.start) })}
+              />
+              {form.dates && (
+                <div style={{ fontSize: 11, color: "var(--muted-2)", marginTop: 3 }}>Shows as: {form.dates}</div>
+              )}
             </Field>
             <Field label="Tour Consultant" half>
               <input style={inp} value={form.planning_tour_host} onChange={e => f({ planning_tour_host: e.target.value })} />
