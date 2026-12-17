@@ -274,7 +274,10 @@ export const PERSONAS: PersonaDef[] = [
   { key: "teacher",    default: "Teacher",    locked: false, defaultOn: true,  viewRole: "teacher",     codeKey: "teacher",     memberType: "teacher",   color: "#5b21b6", bg: "#f5f3ff" },
   { key: "student",    default: "Student",    locked: false, defaultOn: true,  viewRole: "student",     codeKey: "student",     memberType: "student",   color: "#065f46", bg: "#ecfdf5" },
   { key: "chaperone",  default: "Chaperone",  locked: false, defaultOn: true,  viewRole: "student",     codeKey: "chaperone",   memberType: "chaperone", color: "#1d4ed8", bg: "#eff6ff" },
-  { key: "bus_driver", default: "Bus Driver", locked: false, defaultOn: false, viewRole: "driver",      codeKey: "driver",      memberType: "driver",    color: "#b91c1c", bg: "#fee2e2" },
+  // Bus Driver is on by default (December 2026, Linda): over 90% of tours have
+  // a bus. Hosts uncheck it on the few that do not. Existing tours keep the
+  // list saved on them; this only changes what a new tour starts with.
+  { key: "bus_driver", default: "Bus Driver", locked: false, defaultOn: true,  viewRole: "driver",      codeKey: "driver",      memberType: "driver",    color: "#b91c1c", bg: "#fee2e2" },
 ];
 
 // Accent color/background for a persona (distinct per persona, not per view role).
