@@ -6,15 +6,26 @@ import type { TourHostRow } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
 import BrandLockup from "@/components/shared/BrandLockup";
 import ThemeToggle from "@/components/shared/ThemeToggle";
-import HelpRequestButton from "@/components/shared/HelpRequestButton";
-import { KanbanSquare, LayoutGrid, FileText, Users } from "lucide-react";
+import HelpWidget from "@/components/help/HelpWidget";
+import { sendHelpRequest } from "./requests/actions";
+import type { HelpRole } from "@/lib/help/shared";
+import { KanbanSquare, LayoutGrid, FileText, Users, Inbox } from "lucide-react";
 import { BRAND } from "@/lib/helpers";
 import { isAdmin, canUseQuoteBuilder } from "@/lib/roles";
+
+// Help and Requests header info, from public.help_header() in the layout.
+// null means no Help button and no Requests link.
+export interface HelpHeader {
+  role: HelpRole;
+  waiting: number;
+  gatekeepers: string[];
+}
 
 interface Props {
   children: React.ReactNode;
   user: User;
   tourHost: TourHostRow | null;
+  help: HelpHeader | null;
 }
 
 // Quote Builder is admin-only. With this flag on, the nav link renders for admins
@@ -25,7 +36,7 @@ const BASE_NAV_LINKS = [
   { href: "/dashboard", label: "Tour Pipeline", Icon: KanbanSquare },
 ];
 
-export default function DashboardShell({ children, user, tourHost }: Props) {
+export default function DashboardShell({ children, user, tourHost, help }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const initials = tourHost?.initials ||
@@ -46,6 +57,9 @@ export default function DashboardShell({ children, user, tourHost }: Props) {
       ? [{ href: "/quote-builder", label: "Quote Page", Icon: FileText }]
       : []),
     ...(admin ? [{ href: "/admin/users", label: "Team Access", Icon: Users }] : []),
+    // Requests: everyone who can send one. The badge counts new requests
+    // waiting for this person (approvers and support).
+    ...(help ? [{ href: "/requests", label: "Requests", Icon: Inbox, badge: help.waiting }] : []),
   ];
 
   async function handleSignOut() {
@@ -73,7 +87,7 @@ export default function DashboardShell({ children, user, tourHost }: Props) {
 
         {/* Primary nav */}
         <nav className="app-nav" style={{ display: "flex", alignItems: "center", gap: 4, marginRight: "auto", marginLeft: 28, minWidth: 0 }}>
-          {navLinks.map(({ href, label, Icon }) => {
+          {navLinks.map(({ href, label, Icon, badge }: { href: string; label: string; Icon: typeof Inbox; badge?: number }) => {
             const active = pathname === href || (href === "/dashboard" && pathname.startsWith("/tour"));
             return (
               <button
@@ -89,6 +103,14 @@ export default function DashboardShell({ children, user, tourHost }: Props) {
               >
                 <Icon size={15} />
                 {label}
+                {!!badge && badge > 0 && (
+                  <span
+                    aria-label={`${badge} new`}
+                    style={{ background: "#f97316", color: "#fff", borderRadius: 10, fontSize: 10, fontWeight: 700, padding: "1px 7px", lineHeight: 1.5 }}
+                  >
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -114,7 +136,6 @@ export default function DashboardShell({ children, user, tourHost }: Props) {
               {tourHost?.name || user.email}
             </span>
           </div>
-          <HelpRequestButton />
           <ThemeToggle />
           <button
             onClick={() => router.push("/account")}
@@ -153,6 +174,8 @@ export default function DashboardShell({ children, user, tourHost }: Props) {
       <main className="app-main" style={{ flex: 1, padding: 24, maxWidth: 1400, width: "100%", margin: "0 auto", minWidth: 0 }}>
         {children}
       </main>
+
+      {help && <HelpWidget role={help.role} gatekeeperNames={help.gatekeepers} send={sendHelpRequest} />}
     </div>
   );
 }

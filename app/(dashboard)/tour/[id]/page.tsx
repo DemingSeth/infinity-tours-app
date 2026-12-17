@@ -3,8 +3,15 @@ import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/roles";
 import TourDetailClient from "./TourDetailClient";
 
-export default async function TourDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TourDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const { id } = await params;
+  const { tab } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -56,6 +63,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <TourDetailClient
+      initialTab={typeof tab === "string" ? tab : null}
       tour={tour}
       initialMembers={members ?? []}
       initialDays={days ?? []}

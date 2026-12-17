@@ -2561,7 +2561,7 @@ export default function AgendaTab({ tour, days: daysProp, members, isOwner, onDa
           // link, and the PDF all label days the same way. Abbreviated on screen
           // (September 2026 request: "Wed"), spelled out in print.
           return (
-            <div key={day.id} style={{ background: "var(--surface)", border: `1.5px solid ${past ? "var(--border)" : "var(--border-soft)"}`, borderRadius: 12, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,.04)" }}>
+            <div key={day.id} data-help-section={[`Day ${idx + 1}`, day.title?.trim()].filter(Boolean).join(": ")} style={{ background: "var(--surface)", border: `1.5px solid ${past ? "var(--border)" : "var(--border-soft)"}`, borderRadius: 12, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,.04)" }}>
               <div
                 style={{ background: dragCtx && dragCtx.dayId !== day.id && dragOverIdx?.dayId === day.id && dragOverIdx.index === -1 ? BRAND.blue : BRAND.navy, padding: "11px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", transition: "background .12s" }}
                 onClick={() => toggleDayCollapse(day.id)}
